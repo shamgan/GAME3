@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SN0duicPFcRIz5N05WOryFndrngHn8tdmL+1p+b7uT0='; style-src 'sha256-/sM6uEDF+5ZX4x77VnhpV/zuWVT2QKcQq6R+0yRby2s=' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="משחק פתיחה למורי גיאוגרפיה: שאלות תלמידים על מחזור המים, התפלה וטיהור שפכים.">
+<meta name="referrer" content="no-referrer">
+<title>המורה, שאלה! | מסע המים</title>
+<style>
+  :root{
+    --ink:#1d2a3a; --muted:#5d6b7a; --paper:#fbf8f2; --wall:#f1e9dc; --line:#d9cfbf;
+    --board:#24463b; --board2:#2d5547; --chalk:#f3f1e7;
+    --accent:#1f6fb2; --accent2:#e0892b;
+    --ok:#1f6fb2; --no:#b3261e; --focus:#e0892b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Segoe UI","Arial Hebrew",Arial,Helvetica,sans-serif;color:var(--ink);
+    background:linear-gradient(var(--wall) 0 88%, #e4d6bf 88% 100%);display:flex;flex-direction:column;overflow:hidden}
+  /* ---- סרגל עליון ---- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px}
+  .brand{font-weight:800;font-size:1.15rem;letter-spacing:.2px}
+  .brand small{display:block;font-weight:600;color:var(--muted);font-size:.8rem}
+  .hud{display:flex;align-items:center;gap:14px}
+  .dots{display:flex;gap:6px}
+  .dot{width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--muted)}
+  .dot.ok{background:var(--ok);border-color:var(--ok)}
+  .dot.no{background:#fff;border-color:var(--no);position:relative}
+  .dot.no::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--no)}
+  .dot.cur{outline:3px solid var(--accent2);outline-offset:1px}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap}
+  /* ---- זירה ---- */
+  .room{flex:1;display:grid;grid-template-rows:auto 1fr;gap:12px;padding:0 20px 16px;min-height:0;max-width:1100px;width:100%;margin:0 auto}
+  .scene{display:grid;grid-template-columns:1fr minmax(240px,34%);gap:16px;align-items:end}
+  .board{background:radial-gradient(120% 140% at 30% 20%, var(--board2), var(--board));border:10px solid #8a6a45;border-radius:10px;
+    box-shadow:inset 0 0 30px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.15);color:var(--chalk);padding:14px 18px;position:relative;min-height:150px}
+  .boardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .board h2{margin:0;font-size:1.05rem;font-weight:700;opacity:.9;letter-spacing:.3px}
+  .bubble{position:relative;background:#fff;color:var(--ink);border-radius:16px;padding:14px 16px;font-size:clamp(1.05rem,2.3vw,1.35rem);
+    font-weight:700;line-height:1.45;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+  .bubble::after{content:"";position:absolute;bottom:-14px;left:46px;border:14px solid transparent;border-top-color:#fff;border-bottom:0}
+  .who{font-size:.85rem;color:var(--muted);font-weight:700;margin-bottom:4px}
+  .kids{display:flex;align-items:flex-end;justify-content:center;gap:6px}
+  .kids svg{width:100%;max-width:330px;height:auto}
+  .qnum{font-weight:700;color:var(--chalk);opacity:.85;font-size:.95rem}
+  /* ---- תשובות ---- */
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;min-height:0}
+  .ans{display:flex;gap:12px;align-items:flex-start;text-align:start;background:var(--paper);border:2px solid var(--line);border-radius:14px;
+    padding:12px 14px;font:inherit;font-size:clamp(.92rem,1.7vw,1.05rem);line-height:1.45;color:var(--ink);cursor:pointer;
+    box-shadow:0 2px 0 var(--line);transition:transform .12s, box-shadow .12s, border-color .12s}
+  .ans:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 5px 0 var(--line);border-color:#bfae93}
+  .ans:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+  .ans .k{flex:0 0 auto;width:30px;height:30px;border-radius:8px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .ans:disabled{cursor:default}
+  .ans.right{border-color:var(--ok);background:#e8f1fa}
+  .ans.right .k{background:var(--ok)}
+  .ans.wrong{border-color:var(--no);background:#fbeceb}
+  .ans.wrong .k{background:var(--no)}
+  .ans.dim{opacity:.55}
+  .tag{display:inline-block;font-size:.8rem;font-weight:800;margin-inline-start:6px}
+  .ans.right .tag{color:var(--ok)} .ans.wrong .tag{color:var(--no)}
+  /* ---- משוב ---- */
+  .feedback{grid-column:1/-1;background:#fff;border-radius:14px;border:2px solid var(--line);padding:12px 16px;display:none;gap:14px;align-items:flex-start}
+  .feedback.show{display:flex}
+  .feedback .badge{flex:0 0 auto;font-weight:900;border-radius:10px;padding:6px 10px;color:#fff}
+  .feedback.good .badge{background:var(--ok)} .feedback.bad .badge{background:var(--no)}
+  .feedback p{margin:2px 0;line-height:1.5}
+  .feedback .where{color:var(--muted);font-size:.9rem}
+  .feedback .next{margin-inline-start:auto;align-self:center}
+  button.btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 18px;background:var(--accent);color:#fff;cursor:pointer;white-space:nowrap}
+  button.btn.ghost{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+  button.btn:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+  /* ---- מסכים ---- */
+  .overlay{position:fixed;inset:0;background:rgba(29,42,58,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .overlay[hidden]{display:none}
+  .card{background:var(--paper);border-radius:18px;max-width:640px;width:100%;padding:24px 26px;max-height:100%;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+  .card h1{margin:0 0 8px;font-size:1.6rem}
+  .card p,.card li{line-height:1.6}
+  .card ul{padding-inline-start:20px;margin:8px 0 14px}
+  .big{font-size:2.4rem;font-weight:900;color:var(--accent);margin:4px 0}
+  .sum{list-style:none;padding:0;margin:10px 0}
+  .sum li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .sum .m{font-weight:900;min-width:1.4em}
+  .sum .m.ok{color:var(--ok)} .sum .m.no{color:var(--no)}
+  .bridge{background:#fff;border-inline-start:5px solid var(--accent2);padding:10px 12px;border-radius:8px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  @media (max-width:760px){
+    body{overflow:auto}
+    .scene{grid-template-columns:1fr}
+    .kids{display:none}
+    .answers{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .raise{animation:raise 1.6s ease-in-out infinite;transform-origin:50% 100%}
+  @keyframes raise{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px;font-size:1.1rem">כדי לשחק צריך לאפשר JavaScript בדפדפן.</p></noscript>
+<div class="top">
+  <div class="brand">המורה, שאלה!<small>שיעור על מחזור המים, כיתה ח'</small></div>
+  <div class="hud">
+    <div class="dots" id="dots" aria-label="התקדמות"></div>
+    <div class="chip" aria-live="polite">תשובות מדויקות: <span id="score">0</span></div>
+  </div>
+</div>
+
+<div class="room">
+  <div class="scene">
+    <div class="board">
+      <div class="boardhead">
+      <h2 aria-hidden="true">מחזור המים</h2>
+      <div class="qnum" id="qnum"></div>
+      </div>
+      <div class="bubble" role="status" aria-live="polite">
+        <div class="who" id="who"></div>
+        <div id="question"></div>
+      </div>
+    </div>
+    <div class="kids" aria-hidden="true">
+      <svg viewBox="0 0 330 150">
+        <rect x="0" y="118" width="330" height="32" rx="6" fill="#b88d5c"/>
+        <rect x="0" y="118" width="330" height="6" fill="#a07848"/>
+        <!-- תלמיד 1 -->
+        <circle cx="50" cy="70" r="16" fill="#e2b48c"/><path d="M34 66a16 16 0 0 1 32 0c-4-6-10-9-16-9s-12 3-16 9z" fill="#3b2a1e"/>
+        <path d="M26 118c0-22 10-32 24-32s24 10 24 32z" fill="#5c8fbf"/>
+        <!-- תלמיד 2 מרים יד -->
+        <g class="raise" id="raiser">
+          <path d="M178 92 L200 36" stroke="#c99a72" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="201" cy="32" r="7" fill="#c99a72"/>
+        </g>
+        <circle cx="165" cy="66" r="17" fill="#c99a72"/><path d="M148 64c0-12 8-19 17-19s17 7 17 19c-3-5-9-8-17-8s-14 3-17 8z" fill="#1d1d1d"/>
+        <path d="M140 118c0-23 11-34 25-34s25 11 25 34z" fill="#e0892b"/>
+        <!-- תלמיד 3 -->
+        <circle cx="280" cy="72" r="15" fill="#f0c9a5"/><path d="M265 70c0-10 7-16 15-16s15 6 15 16c-2-3-8-6-15-6s-13 3-15 6z" fill="#a0522d"/>
+        <path d="M257 118c0-21 10-31 23-31s23 10 23 31z" fill="#4f9a74"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="answers" id="answers"></div>
+</div>
+
+<!-- פתיחה -->
+<div class="overlay" id="intro" role="dialog" aria-modal="true" aria-labelledby="t1">
+  <div class="card">
+    <h1 id="t1">המורה, שאלה!</h1>
+    <p>אתם באמצע שיעור על מחזור המים. התלמידים סקרנים במיוחד היום, והידיים מורמות.</p>
+    <ul>
+      <li>חמישה תלמידים, חמש שאלות.</li>
+      <li>לכל שאלה ארבע תשובות. כולן נשמעות סבירות, אבל רק אחת מדויקת.</li>
+      <li>אחרי כל תשובה תקבלו הסבר, ותראו באיזה חלק של היחידה הנושא נלמד לעומק.</li>
+    </ul>
+    <p>אפשר לבחור גם במקלדת, במקשים 1 עד 4.</p>
+    <div class="row"><button class="btn" id="startBtn">מתחילים את השיעור</button></div>
+  </div>
+</div>
+
+<!-- סיום -->
+<div class="overlay" id="end" role="dialog" aria-modal="true" aria-labelledby="t2" hidden>
+  <div class="card">
+    <h1 id="t2">הצלצול!</h1>
+    <div class="big" id="final"></div>
+    <p id="verdict"></p>
+    <ul class="sum" id="summary"></ul>
+    <p class="bridge"><b>לקראת היחידה:</b> איך המים עוברים בין הספרות, איך האדם מתערב בדרכם, ואיך נלמד את התלמידים שלנו לעקוב אחרי הדרך הזאת?</p>
+    <div class="row"><button class="btn" id="againBtn">שיעור חוזר</button></div>
+  </div>
+</div>
+
+<script>
+/* ======================= תוכן ======================= */
+const QUESTIONS = [
+  { who:"נועה מהשורה הראשונה מרימה יד",
+    q:"המורה, אם הים מלוח, למה הגשם לא מלוח?",
+    options:[
+      "כי המלח שוקע לקרקעית הים, ולכן המים שמתאדים מפני הים מתוקים.",
+      "כי בהתאדות עוברים לאוויר המים, ועיקר המלח המומס נשאר בים.",
+      "כי העננים מסננים את המלח מהטיפות לפני שהן יורדות כגשם.",
+      "כי רוב מי הגשם מתאדים מאגמים ונהרות ביבשה, ולא מהים."
+    ],
+    correct:1,
+    fb:"בהתאדות מולקולות המים עוברות לאוויר, ועיקר המלח המומס נשאר בים. בגשם יש רק עקבות מלח, למשל מגרגירי מלח מרסס הים שמשמשים גרעיני התעבות. הים, ולא האגמים, הוא המקור העיקרי לאדים באטמוספרה.",
+    where:"חלק א', נושא 1: מחזור המים בין הספרות", short:"למה הגשם לא מלוח" },
+
+  { who:"עומר, ליד החלון, מרים יד",
+    q:"למה יש מים במעיין גם בסוף הקיץ, אם לא ירד גשם כבר חודשים?",
+    options:[
+      "כי מים שחלחלו בחורף נאגרו באקוויפר, וזורמים בו לאט אל המעיין.",
+      "כי מתחת לאדמה זורם נהר תת־קרקעי, שמספק למעיין מים כל השנה.",
+      "כי בלילות לחות מהאוויר מתעבה בקרקע, וזה מה שמזין את המעיין.",
+      "כי המעיין מחובר בסדקים לים, והמים מתוקים בדרכם אל המעיין."
+    ],
+    correct:0,
+    fb:"מי הגשם מחלחלים בחורף ונאגרים בנקבוביות ובסדקים של הסלע. הם זורמים באקוויפר לאט, ולכן המעיין ממשיך לנבוע גם חודשים אחרי הגשם האחרון, אם כי ספיקתו עשויה לקטון. מי התהום אינם נהר או אגם תת־קרקעי.",
+    where:"חלק א', נושא 2: המים על היבשה ומתחתיה", short:"מעיין בסוף הקיץ" },
+
+  { who:"מאיה מהשולחן האמצעי מרימה יד",
+    q:"המורה, מתקן ההתפלה מרתיח את מי הים?",
+    options:[
+      "כן. מרתיחים את מי הים, ואוספים את האדים שמתעבים למים מתוקים.",
+      "לא. מוסיפים למים חומר שקושר את המלח, והמלח שוקע לקרקעית.",
+      "לא. דוחסים את מי הים בלחץ דרך קרומים שהמלח אינו עובר בהם.",
+      "לא. מסננים את מי הים דרך שכבות של חול ופחם שעוצרות את המלח."
+    ],
+    correct:2,
+    fb:"מתקני ההתפלה הגדולים בישראל פועלים בשיטת אוסמוזה הפוכה, בלי הרתחה. בעולם יש גם מתקנים שמתפילים בזיקוק, אבל לא אלה. סינון בחול אינו מרחיק מלח מומס, והוא רק שלב של טיפול מקדים. המים המלוחים שנשארים בצד של הקרום, התמלחת, מוחזרים לים.",
+    where:"חלק א', נושא 3: התערבות האדם", short:"איך מתפילים" },
+
+  { who:"דניאל מהשורה האחרונה מרים יד",
+    q:"המורה, מה ההבדל בין קולחים לבין מי השתייה שלנו?",
+    options:[
+      "קולחים מלוחים כמעט כמו מי ים, ולכן אפשר להשקות בהם רק צמחים עמידים.",
+      "קולחים הם מי גשם שנאספו מהרחובות, עברו סינון ומשמשים להשקיה.",
+      "אין הבדל ממשי: אחרי הטיהור הקולחים זהים למים שמגיעים לברז.",
+      "קולחים הם שפכים מטוהרים, שאיכותם מתאימה להשקיה ולא לשתייה."
+    ],
+    correct:3,
+    fb:"קולחים הם שפכים מטוהרים. הטיהור מרחיק את רוב החומר האורגני והמזהמים, אבל נשארים בהם מזהמים ופתוגנים ברמה שמתאימה להשקיה ולא לתקני מי שתייה. בישראל הם משמשים בעיקר לחקלאות. בעולם יש מקומות שבהם שותים מים מושבים, אחרי טיפול נוסף ומתקדם.",
+    where:"חלק א', נושא 3: התערבות האדם", short:"קולחים ומי שתייה" },
+
+  { who:"יעל, ליד הדלת, מרימה יד",
+    q:"לאן הולכים המים אחרי שמורידים את המים בשירותים?",
+    options:[
+      "דרך צינורות הביוב ישירות לים, ושם המלח והגלים מנקים אותם.",
+      "למכון טיהור, ומשם הם חוזרים לברזים בבתים אחרי ניקוי וחיטוי.",
+      "בדרך כלל למכון טיהור ומשם לשדות, ומהשדה חזרה לקרקע ולאוויר.",
+      "למכון טיהור, ומשם הם מוזרמים במוביל הארצי אל הכנרת."
+    ],
+    correct:2,
+    fb:"בדרך כלל השפכים עוברים בביוב למכון טיהור, והקולחים מגיעים להשקיה. יש גם מסלולים אחרים: בשפד\"ן מחדירים את הקולחים לאקוויפר לפני שהם נשאבים להשקיה, וחלק מהקולחים מוזרם לנחלים. בשדה חלק מהמים מחלחל לקרקע, וחלק חוזר לאטמוספרה בהתאדות ובדיות.",
+    where:"חלק א', נושא 4: שני מסלולים, מחזור אחד", short:"לאן הולכים מי השירותים" }
+];
+const LETTERS = ["א","ב","ג","ד"];
+
+/* ======================= מצב ======================= */
+let i = 0, results = [], answered = false;
+const $ = id => document.getElementById(id);
+
+function buildDots(){
+  $("dots").innerHTML = QUESTIONS.map((_,k)=>`<span class="dot" id="d${k}" aria-hidden="true"></span>`).join("");
+}
+function correctCount(){ return results.filter(r=>r.ok).length; }
+
+function load(){
+  answered = false;
+  const Q = QUESTIONS[i];
+  $("who").textContent = Q.who + ":";
+  $("question").textContent = Q.q;
+  $("qnum").textContent = `שאלה ${i+1} מתוך ${QUESTIONS.length}`;
+  document.querySelectorAll(".dot").forEach((d,k)=>d.classList.toggle("cur",k===i));
+  const box = $("answers");
+  box.innerHTML = Q.options.map((t,k)=>
+    `<button class="ans" data-k="${k}" aria-label="תשובה ${LETTERS[k]}: ${t}"><span class="k" aria-hidden="true">${LETTERS[k]}</span><span>${t}<span class="tag"></span></span></button>`
+  ).join("") + `<div class="feedback" id="fb" aria-live="polite"></div>`;
+  box.querySelectorAll(".ans").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.k)));
+  box.querySelector(".ans").focus({preventScroll:true});
+}
+
+function answer(k){
+  if(answered) return; answered = true;
+  const Q = QUESTIONS[i], ok = k===Q.correct;
+  results.push({ok});
+  $("score").textContent = correctCount();
+  const d = $("d"+i); d.classList.remove("cur"); d.classList.add(ok?"ok":"no");
+  document.querySelectorAll(".ans").forEach(b=>{
+    const j = +b.dataset.k; b.disabled = true;
+    if(j===Q.correct){ b.classList.add("right"); b.querySelector(".tag").textContent="✓ התשובה המדויקת"; }
+    else if(j===k){ b.classList.add("wrong"); b.querySelector(".tag").textContent="✗ הבחירה שלכם"; }
+    else b.classList.add("dim");
+  });
+  const fb = $("fb");
+  fb.className = "feedback show " + (ok?"good":"bad");
+  fb.innerHTML = `<span class="badge">${ok?"✓":"✗"}</span>
+    <div><p><b>${ok?"נכון.":"לא מדויק."}</b> ${Q.fb}</p><p class="where">ביחידה: ${Q.where}</p></div>
+    <button class="btn next" id="nextBtn">${i<QUESTIONS.length-1?"לשאלה הבאה":"לסיכום"}</button>`;
+  $("nextBtn").addEventListener("click",next);
+  $("nextBtn").focus({preventScroll:true});
+}
+
+function next(){ i++; if(i<QUESTIONS.length) load(); else finish(); }
+
+function finish(){
+  const c = correctCount();
+  $("final").textContent = `${c} מתוך ${QUESTIONS.length} תשובות מדויקות`;
+  $("verdict").textContent = "השאלות האלה נשמעות פשוטות, אבל כדי לענות עליהן בדיוק צריך לעקוב אחרי המים בכל התחנות: בטבע, במתקנים של האדם, ובחזרה למחזור הטבעי. כל אחת מהן נלמדת לעומק באחד מנושאי היחידה.";
+  $("summary").innerHTML = QUESTIONS.map((Q,k)=>{
+    const r = results[k];
+    return `<li><span class="m ${r.ok?"ok":"no"}" aria-hidden="true">${r.ok?"✓":"✗"}</span><span><b>${Q.short}</b> · ${r.ok?"מדויק":"לא מדויק"} · ${Q.where}</span></li>`;
+  }).join("");
+  $("end").hidden = false; $("againBtn").focus();
+}
+
+function start(){
+  i=0; results=[]; $("score").textContent=0; buildDots();
+  $("intro").hidden = true; $("end").hidden = true; load();
+}
+
+$("startBtn").addEventListener("click",start);
+$("againBtn").addEventListener("click",start);
+document.addEventListener("keydown",e=>{
+  if(!$("intro").hidden || !$("end").hidden) return;
+  const n = "1234".indexOf(e.key);
+  if(n>-1 && !answered){ answer(n); }
+});
+buildDots();
+</script>
+</body>
+</html>
