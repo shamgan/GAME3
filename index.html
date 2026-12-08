@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SN0duicPFcRIz5N05WOryFndrngHn8tdmL+1p+b7uT0='; style-src 'sha256-/sM6uEDF+5ZX4x77VnhpV/zuWVT2QKcQq6R+0yRby2s=' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NeX+H4w1GK81hN1ZjE3l/pPkHFns7iyysO9/KTUZTNM='; style-src 'sha256-/sM6uEDF+5ZX4x77VnhpV/zuWVT2QKcQq6R+0yRby2s=' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="משחק פתיחה למורי גיאוגרפיה: שאלות תלמידים על מחזור המים, התפלה וטיהור שפכים.">
 <meta name="referrer" content="no-referrer">
@@ -151,6 +151,7 @@
       <li>חמישה תלמידים, חמש שאלות.</li>
       <li>לכל שאלה ארבע תשובות. כולן נשמעות סבירות, אבל רק אחת מדויקת.</li>
       <li>אחרי כל תשובה תקבלו הסבר, ותראו באיזה חלק של היחידה הנושא נלמד לעומק.</li>
+      <li>אין מגבלת זמן.</li>
     </ul>
     <p>אפשר לבחור גם במקלדת, במקשים 1 עד 4.</p>
     <div class="row"><button class="btn" id="startBtn">מתחילים את השיעור</button></div>
@@ -197,16 +198,16 @@ const QUESTIONS = [
     where:"חלק א', נושא 2: המים על היבשה ומתחתיה", short:"מעיין בסוף הקיץ" },
 
   { who:"מאיה מהשולחן האמצעי מרימה יד",
-    q:"המורה, מתקן ההתפלה מרתיח את מי הים?",
+    q:"המורה, איך מתקן ההתפלה הופך מי ים למים מתוקים?",
     options:[
-      "כן. מרתיחים את מי הים, ואוספים את האדים שמתעבים למים מתוקים.",
-      "לא. מוסיפים למים חומר שקושר את המלח, והמלח שוקע לקרקעית.",
-      "לא. דוחסים את מי הים בלחץ דרך קרומים שהמלח אינו עובר בהם.",
-      "לא. מסננים את מי הים דרך שכבות של חול ופחם שעוצרות את המלח."
+      "מרתיחים את מי הים, ואוספים את האדים שמתעבים למים מתוקים.",
+      "מוסיפים למים חומר שקושר את המלח, והמלח שוקע לקרקעית המיכל.",
+      "דוחסים את מי הים בלחץ דרך קרומים שהמים עוברים בהם והמלח לא.",
+      "מסננים את מי הים דרך שכבות של חול ופחם שעוצרות את המלח."
     ],
     correct:2,
     fb:"מתקני ההתפלה הגדולים בישראל פועלים בשיטת אוסמוזה הפוכה, בלי הרתחה. בעולם יש גם מתקנים שמתפילים בזיקוק, אבל לא אלה. סינון בחול אינו מרחיק מלח מומס, והוא רק שלב של טיפול מקדים. המים המלוחים שנשארים בצד של הקרום, התמלחת, מוחזרים לים.",
-    where:"חלק א', נושא 3: התערבות האדם", short:"איך מתפילים" },
+    where:"חלק א', נושא 3: התערבות האדם", short:"איך מתפילים מי ים" },
 
   { who:"דניאל מהשורה האחרונה מרים יד",
     q:"המורה, מה ההבדל בין קולחים לבין מי השתייה שלנו?",
