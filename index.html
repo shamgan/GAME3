@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kbbiMRki92mLh2IHu8nHi9Eca+Hujn2NmUH2agR8H8s='; style-src 'sha256-/sM6uEDF+5ZX4x77VnhpV/zuWVT2QKcQq6R+0yRby2s=' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Rn7/ajc12FpI292/abEgrI6EzyjxgoY3lFDO8I/nlu0='; style-src 'sha256-/sM6uEDF+5ZX4x77VnhpV/zuWVT2QKcQq6R+0yRby2s=' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="משחק פתיחה למורי גיאוגרפיה: שאלות תלמידים על מחזור המים, התפלה וטיהור שפכים.">
 <meta name="referrer" content="no-referrer">
@@ -102,7 +102,7 @@
   <div class="brand">המורה, שאלה!<small>שיעור על מחזור המים, כיתה ח'</small></div>
   <div class="hud">
     <div class="dots" id="dots" aria-label="התקדמות"></div>
-    <div class="chip" aria-live="polite">תשובות מדויקות: <span id="score">0</span></div>
+    <div class="chip" aria-live="polite">תשובות נכונות: <span id="score">0</span></div>
   </div>
 </div>
 
@@ -146,11 +146,11 @@
 <div class="overlay" id="intro" role="dialog" aria-modal="true" aria-labelledby="t1">
   <div class="card">
     <h1 id="t1">המורה, שאלה!</h1>
-    <p>אתם באמצע שיעור על מחזור המים. התלמידים סקרנים במיוחד היום, והידיים מורמות.</p>
+    <p>אתם באמצע שיעור על מחזור המים, וחמישה תלמידים מרימים יד. כל אחד מהם שואל שאלה, ואתם עונים.</p>
     <ul>
-      <li>חמישה תלמידים, חמש שאלות.</li>
-      <li>לכל שאלה ארבע תשובות. כולן נשמעות סבירות, אבל רק אחת מדויקת.</li>
-      <li>אחרי כל תשובה תקבלו הסבר, ותראו באיזה חלק של היחידה הנושא נלמד לעומק.</li>
+      <li>בכל שאלה בחרו את התשובה הנכונה מתוך ארבע.</li>
+      <li>טעיתם? אפשר לנסות שוב פעם אחת.</li>
+      <li>בסוף כל שאלה תקבלו הסבר, ותראו באיזה חלק של היחידה הנושא נלמד לעומק.</li>
       <li>אין מגבלת זמן.</li>
     </ul>
     <p>אפשר לבחור גם במקלדת, במקשים 1 עד 4.</p>
@@ -236,7 +236,7 @@ const QUESTIONS = [
 const LETTERS = ["א","ב","ג","ד"];
 
 /* ======================= מצב ======================= */
-let i = 0, results = [], answered = false;
+let i = 0, results = [], answered = false, tries = 0;
 const $ = id => document.getElementById(id);
 
 function buildDots(){
@@ -245,7 +245,7 @@ function buildDots(){
 function correctCount(){ return results.filter(r=>r.ok).length; }
 
 function load(){
-  answered = false;
+  answered = false; tries = 0;
   const Q = QUESTIONS[i];
   $("who").textContent = Q.who + ":";
   $("question").textContent = Q.q;
@@ -260,35 +260,52 @@ function load(){
 }
 
 function answer(k){
-  if(answered) return; answered = true;
+  if(answered) return;
   const Q = QUESTIONS[i], ok = k===Q.correct;
-  results.push({ok});
+  const chosen = document.querySelector(`.ans[data-k="${k}"]`);
+  if(chosen.disabled) return;
+  tries++;
+  if(!ok && tries===1){ retry(chosen); return; }
+  answered = true;
+  results.push({ok,tries});
   $("score").textContent = correctCount();
   const d = $("d"+i); d.classList.remove("cur"); d.classList.add(ok?"ok":"no");
   document.querySelectorAll(".ans").forEach(b=>{
     const j = +b.dataset.k; b.disabled = true;
-    if(j===Q.correct){ b.classList.add("right"); b.querySelector(".tag").textContent="✓ התשובה המדויקת"; }
+    if(j===Q.correct){ b.classList.add("right"); b.querySelector(".tag").textContent="✓ התשובה הנכונה"; }
     else if(j===k){ b.classList.add("wrong"); b.querySelector(".tag").textContent="✗ הבחירה שלכם"; }
-    else b.classList.add("dim");
+    else if(!b.classList.contains("wrong")) b.classList.add("dim");
   });
   const fb = $("fb");
   fb.className = "feedback show " + (ok?"good":"bad");
   fb.innerHTML = `<span class="badge">${ok?"✓":"✗"}</span>
-    <div><p><b>${ok?"נכון.":"לא מדויק."}</b> ${Q.fb}</p><p class="where">ביחידה: ${Q.where}</p></div>
+    <div><p><b>${ok?"נכון.":"התשובה שבחרתם אינה נכונה."}</b> ${Q.fb}</p><p class="where">ביחידה: ${Q.where}</p></div>
     <button class="btn next" id="nextBtn">${i<QUESTIONS.length-1?"לשאלה הבאה":"לסיכום"}</button>`;
   $("nextBtn").addEventListener("click",next);
   $("nextBtn").focus({preventScroll:true});
+  fb.scrollIntoView({block:"nearest"});
+}
+
+/* טעות ראשונה: מסמנים את הבחירה ומאפשרים ניסיון נוסף, בלי לגלות את התשובה */
+function retry(chosen){
+  chosen.disabled = true; chosen.classList.add("wrong");
+  chosen.querySelector(".tag").textContent = "✗ לא נכון";
+  const fb = $("fb");
+  fb.className = "feedback show bad";
+  fb.innerHTML = `<span class="badge">✗</span><div><p><b>התשובה שבחרתם אינה נכונה.</b> נסו שוב: בחרו תשובה אחרת.</p></div>`;
+  document.querySelector(".ans:not(:disabled)").focus({preventScroll:true});
+  fb.scrollIntoView({block:"nearest"});
 }
 
 function next(){ i++; if(i<QUESTIONS.length) load(); else finish(); }
 
 function finish(){
   const c = correctCount();
-  $("final").textContent = `${c} מתוך ${QUESTIONS.length} תשובות מדויקות`;
+  $("final").textContent = `${c} מתוך ${QUESTIONS.length} תשובות נכונות`;
   $("verdict").textContent = "השאלות האלה נשמעות פשוטות, אבל כדי לענות עליהן בדיוק צריך לעקוב אחרי המים בכל התחנות: בטבע, במתקנים של האדם, ובחזרה למחזור הטבעי. כל אחת מהן נלמדת לעומק באחד מנושאי היחידה.";
   $("summary").innerHTML = QUESTIONS.map((Q,k)=>{
     const r = results[k];
-    return `<li><span class="m ${r.ok?"ok":"no"}" aria-hidden="true">${r.ok?"✓":"✗"}</span><span><b>${Q.short}</b> · ${r.ok?"מדויק":"לא מדויק"} · ${Q.where}</span></li>`;
+    return `<li><span class="m ${r.ok?"ok":"no"}" aria-hidden="true">${r.ok?"✓":"✗"}</span><span><b>${Q.short}</b> · ${r.ok?(r.tries===1?"נכון בניסיון הראשון":"נכון בניסיון השני"):"לא נכון"} · ${Q.where}</span></li>`;
   }).join("");
   $("end").hidden = false; $("againBtn").focus();
 }
